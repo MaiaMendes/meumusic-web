@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}MeuMusic{% endblock %}
+
+{% block content %}
+<section class="hero-banner">
+  <div>
+    <h1>Suas músicas e vídeos favoritos em um só lugar</h1>
+    <p>Ouça, assista e baixe com um clique.</p>
+    <a class="btn btn-light" href="#secao-musicas">Começar a ouvir</a>
+  </div>
+</section>
+
+<div class="section-head" id="secao-musicas">
+  <h2>Ouvir músicas</h2>
+</div>
+
+{% if musicas %}
+  <div class="cards-row">
+    {% for m in musicas %}
+      {% set capa_url = url_for('static', filename='uploads/covers/' ~ m.capa) if m.capa else '' %}
+      {% set media_url = url_for('static', filename='uploads/media/' ~ m.arquivo) %}
+      <article class="media-card musica">
+        <div class="cover-wrap">
+          {% if m.capa %}
+            <img src="{{ capa_url }}" alt="">
+          {% endif %}
+          <button
+            type="button"
+            class="play-overlay"
+            data-id="{{ m.id }}"
+            data-titulo="{{ m.titulo }}"
+            data-artista="{{ m.artista or '' }}"
+            data-src="{{ media_url }}"
+            data-capa="{{ capa_url }}"
+            onclick="tocarMusica(Number(this.dataset.id), this.dataset.titulo, this.dataset.artista, this.dataset.src, this.dataset.capa)"
+          >
+            <span class="play-circle">▶</span>
+          </button>
+        </div>
+        <a class="media-title" href="{{ url_for('player', midia_id=m.id) }}">{{ m.titulo }}</a>
+        <p class="media-sub">{{ m.artista or "Sem artista" }}</p>
+        <div class="card-actions">
+          <button type="button" class="icon-btn" data-id="{{ m.id }}" onclick="favoritar(Number(this.dataset.id), this)">♥</button>
+          <a class="btn btn-outline" href="{{ url_for('baixar', midia_id=m.id) }}">Baixar</a>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-box">Nenhuma música publicada ainda.</div>
+{% endif %}
+
+<div class="section-head" id="secao-videos">
+  <h2>Assistir vídeos</h2>
+</div>
+
+{% if videos %}
+  <div class="videos-row">
+    {% for v in videos %}
+      <article class="media-card">
+        <a class="cover-wrap" style="display:block;" href="{{ url_for('player', midia_id=v.id) }}">
+          {% if v.capa %}
+            <img src="{{ url_for('static', filename='uploads/covers/' ~ v.capa) }}" alt="">
+          {% endif %}
+        </a>
+        <a class="media-title" href="{{ url_for('player', midia_id=v.id) }}">{{ v.titulo }}</a>
+        <p class="media-sub">{{ v.artista or "Canal" }}</p>
+        <div class="card-actions">
+          <button type="button" class="icon-btn" data-id="{{ v.id }}" onclick="favoritar(Number(this.dataset.id), this)">♥</button>
+          <a class="btn btn-outline" href="{{ url_for('baixar', midia_id=v.id) }}">Baixar</a>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-box">Nenhum vídeo publicado ainda.</div>
+{% endif %}
+{% endblock %}

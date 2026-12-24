@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}MeuMusic{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('index') }}">
+      <div class="brand-icon"><i data-lucide="music-2"></i></div>
+      <div>
+        <span>MeuMusic</span>
+        <small>ouça e assista</small>
+      </div>
+    </a>
+
+    <nav class="nav-links">
+      <a href="{{ url_for('index') }}">Início</a>
+      <a href="{{ url_for('index') }}#secao-musicas">Músicas</a>
+      <a href="{{ url_for('index') }}#secao-videos">Vídeos</a>
+    </nav>
+
+    <form class="search-box" method="get" action="{{ url_for('index') }}">
+      <i data-lucide="search" style="width:16px;color:#64748b;margin-right:8px;"></i>
+      <input type="text" name="q" value="{{ q or '' }}" placeholder="Buscar músicas, vídeos, artistas...">
+    </form>
+
+    <div style="display:flex;gap:8px;align-items:center;">
+      {% if session.get("admin_ok") %}
+        <a class="btn btn-primary" href="{{ url_for('admin') }}">Admin</a>
+        <a class="btn btn-outline" href="{{ url_for('logout') }}">Sair</a>
+      {% else %}
+        <a class="btn btn-primary" href="{{ url_for('login') }}">Login Admin</a>
+      {% endif %}
+    </div>
+  </header>
+
+  <main class="container">
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+      {% if msgs %}
+        <div class="alerts">
+          {% for cat, m in msgs %}
+            <div class="alert alert-{{ cat }}">{{ m }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <div class="bottom-player">
+    <div class="bp-meta">
+      <img id="bpCapa" src="" alt="" onerror="this.style.display='none'">
+      <div>
+        <strong id="bpTitulo">Nenhuma música a tocar</strong>
+        <div class="media-sub" id="bpArtista">Publique no painel admin</div>
+      </div>
+    </div>
+
+    <div class="bp-controls">
+      <button type="button" class="btn btn-primary" id="bpPlayBtn" onclick="alternarPlayPause()">▶</button>
+      <span id="bpAtual" class="media-sub">0:00</span>
+      <input type="range" id="bpSeek" min="0" max="100" value="0" oninput="buscarPosicao(this.value)">
+      <span id="bpTotal" class="media-sub">0:00</span>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:8px;">
+      <i data-lucide="volume-2" style="width:18px;"></i>
+      <input type="range" min="0" max="1" step="0.05" value="1" style="width:90px;" oninput="ajustarVolume(this.value)">
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  <script>lucide.createIcons();</script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

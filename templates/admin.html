@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}Admin — MeuMusic{% endblock %}
+
+{% block content %}
+<div class="admin-shell">
+  <aside class="admin-sidebar">
+    <strong style="padding:6px 12px;color:var(--roxo);">MinhaMúsica ADMIN</strong>
+    <a href="{{ url_for('admin', secao='visao') }}" class="{% if secao == 'visao' %}active{% endif %}"><i data-lucide="bar-chart-3"></i> Visão Geral</a>
+    <a href="{{ url_for('admin', secao='musicas') }}" class="{% if secao == 'musicas' %}active{% endif %}"><i data-lucide="music"></i> Músicas</a>
+    <a href="{{ url_for('admin', secao='videos') }}" class="{% if secao == 'videos' %}active{% endif %}"><i data-lucide="video"></i> Vídeos</a>
+    <a href="{{ url_for('index') }}"><i data-lucide="external-link"></i> Ver Site</a>
+    <a href="{{ url_for('logout') }}"><i data-lucide="log-out"></i> Sair</a>
+  </aside>
+
+  <div>
+    <section class="kpis">
+      <div class="kpi"><small class="media-sub">Músicas</small><br><strong>{{ total_musicas or 0 }}</strong></div>
+      <div class="kpi"><small class="media-sub">Vídeos</small><br><strong>{{ total_videos or 0 }}</strong></div>
+      <div class="kpi"><small class="media-sub">Reproduções</small><br><strong>{{ total_plays or 0 }}</strong></div>
+      <div class="kpi"><small class="media-sub">Downloads</small><br><strong>{{ total_downloads or 0 }}</strong></div>
+    </section>
+
+    <section class="panel" style="margin-bottom:20px;">
+      <h3 style="margin-top:0;">Gráfico de Desempenho (Reproduções vs Downloads)</h3>
+      <canvas id="graficoMidia" height="95"></canvas>
+    </section>
+
+    <section class="panel" style="margin-bottom:20px;">
+      <h3 id="tituloFormAdmin" style="margin-top:0;">Publicar nova música ou vídeo</h3>
+      <form id="formMidia" method="post" enctype="multipart/form-data" class="form-grid">
+        <input type="hidden" id="form_acao" name="acao" value="criar">
+        <input type="hidden" id="midia_id" name="midia_id" value="">
+
+        <div class="field">
+          <label for="titulo">Título *</label>
+          <input type="text" id="titulo" name="titulo" required placeholder="Ex: Minha Nova Canção">
+        </div>
+        <div class="field">
+          <label for="artista">Artista / Canal</label>
+          <input type="text" id="artista" name="artista" placeholder="Ex: Ana Silva">
+        </div>
+        <div class="field">
+          <label for="genero">Género</label>
+          <input type="text" id="genero" name="genero" value="Geral">
+        </div>
+        <div class="field">
+          <label for="ano">Ano</label>
+          <input type="number" id="ano" name="ano" value="2026">
+        </div>
+        <div class="field">
+          <label for="tipo">Tipo</label>
+          <select id="tipo" name="tipo">
+            <option value="audio" {% if secao != 'videos' %}selected{% endif %}>Música (MP3, WAV, OGG, M4A)</option>
+            <option value="video" {% if secao == 'videos' %}selected{% endif %}>Vídeo (MP4, WEBM, MOV)</option>
+          </select>
+        </div>
+        <div class="field dropzone">
+          <label for="capa">Capa (JPG, PNG, WEBP)</label>
+          <input type="file" id="capa" name="capa" accept=".png,.jpg,.jpeg,.webp">
+        </div>
+        <div class="field dropzone full">
+          <label for="arquivo">Ficheiro de Áudio ou Vídeo</label>
+          <input type="file" id="arquivo" name="arquivo" accept=".mp3,.wav,.ogg,.m4a,.mp4,.webm,.mov">
+        </div>
+        <div class="field full">
+          <label for="letra">Letra / Descrição (opcional)</label>
+          <textarea id="letra" name="letra" rows="3"></textarea>
+        </div>
+        <div class="field full" style="flex-direction:row;gap:18px;flex-wrap:wrap;">
+          <label><input type="checkbox" id="publico" name="publico" checked> Tornar público</label>
+          <label><input type="checkbox" id="destaque" name="destaque"> Destaque na página inicial</label>
+        </div>
+        <div class="field full" style="flex-direction:row;gap:10px;">
+          <button type="submit" class="btn btn-primary">Publicar</button>
+          <button type="button" id="btnCancelarEdit" class="btn btn-outline" style="display:none;" onclick="resetarFormAdmin()">Cancelar Edição</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h3 style="margin-top:0;">Catálogo Publicado</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Capa</th><th>Título</th><th>Tipo</th><th>Plays</th><th>Downloads</th><th>Ações</th></tr>
+          </thead>
+          <tbody>
+            {% for i in itens or [] %}
+              <tr>
+                <td>
+                  {% if i.capa %}
+                    <img src="{{ url_for('static', filename='uploads/covers/' ~ i.capa) }}" alt="" style="width:46px;height:46px;border-radius:8px;object-fit:cover;" onerror="this.style.display='none'">
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+                <td><strong>{{ i.titulo }}</strong><br><small class="media-sub">{{ i.artista }}</small></td>
+                <td>{{ "Música" if i.tipo == "audio" else "Vídeo" }}</td>
+                <td>{{ i.plays or 0 }}</td>
+                <td>{{ i.downloads or 0 }}</td>
+                <td style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button
+                    type="button"
+                    class="btn btn-outline"
+                    data-item='{{ {"id": i.id, "titulo": i.titulo, "artista": i.artista or "", "genero": i.genero or "Geral", "ano": i.ano or 2026, "letra": i.letra or "", "tipo": i.tipo, "destaque": i.destaque or 0, "publico": i.publico or 0} | tojson | forceescape }}'
+                    onclick="preencherEdicao(JSON.parse(this.dataset.item))"
+                  >Editar</button>
+                  <form method="post" action="{{ url_for('eliminar_midia', midia_id=i.id) }}" onsubmit="return confirm('Eliminar este item?');">
+                    <button type="submit" class="btn btn-danger">Apagar</button>
+                  </form>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="6">Ainda não há músicas nem vídeos cadastrados.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script id="dadosAdminGrafico" type="application/json">
+  {
+    "labels": {{ (labels_grafico or []) | tojson }},
+    "plays": {{ (plays_grafico or []) | tojson }},
+    "downloads": {{ (downloads_grafico or []) | tojson }}
+  }
+</script>
+<script>
+  (() => {
+    const el = document.getElementById("dadosAdminGrafico");
+    const canvas = document.getElementById("graficoMidia");
+    if (!el || !canvas || typeof Chart === "undefined") return;
+    let d = { labels: [], plays: [], downloads: [] };
+    try {
+      d = JSON.parse(el.textContent || "{}");
+    } catch (_) {
+      return;
+    }
+    new Chart(canvas, {
+      type: "bar",
+      data: {
+        labels: Array.isArray(d.labels) ? d.labels : [],
+        datasets: [
+          { label: "Reproduções", data: Array.isArray(d.plays) ? d.plays : [], backgroundColor: "#7c3aed", borderRadius: 6 },
+          { label: "Downloads", data: Array.isArray(d.downloads) ? d.downloads : [], backgroundColor: "#c4b5fd", borderRadius: 6 }
+        ]
+      },
+      options: { scales: { y: { beginAtZero: true } } }
+    });
+  })();
+</script>
+{% endblock %}
