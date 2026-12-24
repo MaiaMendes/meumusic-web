@@ -21,8 +21,8 @@
         --mm-card: #262140;
         --mm-text: #F4F2FA;
         --mm-muted: #B9B2D6;
-        --mm-nav-h: 62px;
-        --mm-player-h: 72px;
+        --mm-nav-h: 56px;
+        --mm-player-h: 54px;
       }
 
       html, body {
@@ -31,7 +31,7 @@
         font-family: "Inter", system-ui, -apple-system, sans-serif;
         overflow-x: hidden;
         margin: 0;
-        padding-bottom: calc(var(--mm-nav-h) + var(--mm-player-h) + 20px);
+        padding-bottom: calc(var(--mm-nav-h) + var(--mm-player-h) + 12px);
       }
 
       .topbar {
@@ -114,16 +114,68 @@
         gap: 6px;
       }
 
+      /* Mini-player curto numa única linha no mobile */
       .bottom-player {
         position: fixed;
         left: 0;
         right: 0;
         bottom: var(--mm-nav-h);
-        min-height: var(--mm-player-h);
+        height: var(--mm-player-h);
+        min-height: 0;
         background: #1F1A38;
         border-top: 1px solid rgba(244, 242, 250, 0.12);
         z-index: 990;
-        padding: 8px 12px;
+        padding: 6px 10px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .bottom-player .bp-meta {
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .bottom-player .bp-meta img {
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        object-fit: cover;
+        flex-shrink: 0;
+      }
+
+      .bottom-player .bp-meta strong,
+      .bottom-player .bp-meta .media-sub {
+        display: block;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-size: 0.78rem;
+      }
+
+      .bottom-player .bp-controls {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .bottom-player .bp-controls #bpPlayBtn {
+        padding: 6px 10px;
+        font-size: 0.85rem;
+        line-height: 1;
+      }
+
+      .bottom-player .bp-controls #bpSeek {
+        width: 76px;
+      }
+
+      .bottom-player .bp-controls #bpAtual,
+      .bottom-player .bp-controls #bpTotal,
+      .bottom-player > div:last-child {
+        display: none !important;
       }
 
       .mm-bottom-nav {
