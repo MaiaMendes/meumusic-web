@@ -10,11 +10,11 @@ from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
-app.secret_key = "meumusic_secret_2026_trocar"
+app.secret_key = os.environ.get("SECRET_KEY", "meumusic_secret_2026_trocar")
 app.config["MAX_CONTENT_LENGTH"] = 300 * 1024 * 1024
 
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
-DB_PATH = os.path.join(BASE_DIR, "meumusic.db")
+DB_PATH = os.environ.get("DB_PATH", os.path.join(BASE_DIR, "meumusic.db"))
 MEDIA_DIR = os.path.join(BASE_DIR, "static", "uploads", "media")
 COVER_DIR = os.path.join(BASE_DIR, "static", "uploads", "covers")
 
@@ -69,39 +69,49 @@ def salvar_upload(file_storage, pasta, permitidas):
 
 
 def init_db():
-    conn = sqlite3.connect(DB_PATH)
-    conn.executescript("""
-        CREATE TABLE IF NOT EXISTS admins (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            usuario TEXT NOT NULL UNIQUE,
-            senha_hash TEXT NOT NULL
-        );
+    db_dir = os.path.dirname(DB_PATH)
+    if db_dir:
+        os.makedirs(db_dir, exist_ok=True)
 
-        CREATE TABLE IF NOT EXISTS midias (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            titulo TEXT NOT NULL,
-            artista TEXT NOT NULL DEFAULT '',
-            genero TEXT NOT NULL DEFAULT 'Geral',
-            ano INTEGER NOT NULL DEFAULT 2026,
-            letra TEXT NOT NULL DEFAULT '',
-            tipo TEXT NOT NULL,              -- 'audio' ou 'video'
-            arquivo TEXT NOT NULL,
-            capa TEXT,
-            destaque INTEGER NOT NULL DEFAULT 0,
-            publico INTEGER NOT NULL DEFAULT 1,
-            plays INTEGER NOT NULL DEFAULT 0,
-            downloads INTEGER NOT NULL DEFAULT 0,
-            favoritos INTEGER NOT NULL DEFAULT 0,
-            criado_em TEXT DEFAULT CURRENT_TIMESTAMP
-        );
-    """)
-    if conn.execute("SELECT COUNT(*) FROM admins").fetchone()[0] == 0:
-        conn.execute(
-            "INSERT INTO admins (usuario, senha_hash) VALUES (?, ?)",
-            ("admin", generate_password_hash("admin123")),
-        )
-    conn.commit()
-    conn.close()
+    conn = sqlite3.connect(DB_PATH, timeout=30)
+    try:
+        conn.executescript("""
+            CREATE TABLE IF NOT EXISTS admins (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                usuario TEXT NOT NULL UNIQUE,
+                senha_hash TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS midias (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                titulo TEXT NOT NULL,
+                artista TEXT NOT NULL DEFAULT '',
+                genero TEXT NOT NULL DEFAULT 'Geral',
+                ano INTEGER NOT NULL DEFAULT 2026,
+                letra TEXT NOT NULL DEFAULT '',
+                tipo TEXT NOT NULL,              -- 'audio' ou 'video'
+                arquivo TEXT NOT NULL,
+                capa TEXT,
+                destaque INTEGER NOT NULL DEFAULT 0,
+                publico INTEGER NOT NULL DEFAULT 1,
+                plays INTEGER NOT NULL DEFAULT 0,
+                downloads INTEGER NOT NULL DEFAULT 0,
+                favoritos INTEGER NOT NULL DEFAULT 0,
+                criado_em TEXT DEFAULT CURRENT_TIMESTAMP
+            );
+        """)
+        if conn.execute("SELECT COUNT(*) FROM admins").fetchone()[0] == 0:
+            conn.execute(
+                "INSERT OR IGNORE INTO admins (usuario, senha_hash) VALUES (?, ?)",
+                ("admin", generate_password_hash("admin123")),
+            )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+# Garante que as tabelas existem mesmo ao arrancar com Gunicorn
+init_db()
 
 
 @app.route("/")
