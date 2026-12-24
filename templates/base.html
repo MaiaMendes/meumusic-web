@@ -4,9 +4,171 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{% block title %}MeuMusic{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    .mm-bottom-nav {
+      display: none;
+    }
+
+    @media (max-width: 768px) {
+      :root {
+        --mm-bg: #17132A;
+        --mm-primary: #6A35C9;
+        --mm-card: #262140;
+        --mm-text: #F4F2FA;
+        --mm-muted: #B9B2D6;
+        --mm-nav-h: 62px;
+        --mm-player-h: 72px;
+      }
+
+      html, body {
+        background: var(--mm-bg);
+        color: var(--mm-text);
+        font-family: "Inter", system-ui, -apple-system, sans-serif;
+        overflow-x: hidden;
+        margin: 0;
+        padding-bottom: calc(var(--mm-nav-h) + var(--mm-player-h) + 20px);
+      }
+
+      .topbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px 14px;
+        background: var(--mm-bg);
+        border-bottom: 1px solid rgba(244, 242, 250, 0.1);
+      }
+
+      .topbar .nav-links {
+        display: none;
+      }
+
+      .topbar .search-box {
+        width: 100%;
+        order: 3;
+        background: var(--mm-card);
+        border-radius: 12px;
+        padding: 8px 12px;
+        border: 1px solid rgba(244, 242, 250, 0.1);
+      }
+
+      .topbar .search-box input {
+        color: var(--mm-text);
+        background: transparent;
+        width: 100%;
+      }
+
+      .container {
+        padding: 0 0 12px;
+      }
+
+      .mm-hero-mobile {
+        background: linear-gradient(135deg, #6A35C9 0%, #4A2396 100%);
+        border-radius: 18px;
+        padding: 20px 18px;
+        margin: 12px 14px 18px;
+      }
+
+      .mm-cards-mobile {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 10px;
+        padding: 0 14px;
+      }
+
+      .mm-cards-mobile .media-card {
+        display: grid;
+        grid-template-columns: 64px 1fr auto;
+        align-items: center;
+        gap: 10px;
+        background: var(--mm-card);
+        border-radius: 14px;
+        padding: 10px;
+        border: 1px solid rgba(244, 242, 250, 0.08);
+      }
+
+      .mm-cards-mobile .cover-wrap {
+        width: 64px;
+        height: 64px;
+        border-radius: 10px;
+        overflow: hidden;
+        position: relative;
+      }
+
+      .mm-cards-mobile .cover-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .mm-cards-mobile .card-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .bottom-player {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: var(--mm-nav-h);
+        min-height: var(--mm-player-h);
+        background: #1F1A38;
+        border-top: 1px solid rgba(244, 242, 250, 0.12);
+        z-index: 990;
+        padding: 8px 12px;
+      }
+
+      .mm-bottom-nav {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: var(--mm-nav-h);
+        background: #1B1633;
+        border-top: 1px solid rgba(244, 242, 250, 0.14);
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        z-index: 1000;
+        padding-bottom: env(safe-area-inset-bottom);
+      }
+
+      .mm-bottom-nav a {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        color: var(--mm-muted);
+        text-decoration: none;
+        font-size: 0.72rem;
+        font-weight: 600;
+      }
+
+      .mm-bottom-nav a.active {
+        color: var(--mm-text);
+      }
+
+      .mm-bottom-nav a.active::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 16%;
+        right: 16%;
+        height: 3px;
+        border-radius: 0 0 4px 4px;
+        background: var(--mm-primary);
+      }
+    }
+  </style>
 </head>
 <body>
   <header class="topbar">
@@ -74,6 +236,25 @@
       <input type="range" min="0" max="1" step="0.05" value="1" style="width:90px;" oninput="ajustarVolume(this.value)">
     </div>
   </div>
+
+  <nav class="mm-bottom-nav" aria-label="Navegação inferior">
+    <a href="{{ url_for('index') }}" class="{{ 'active' if request.endpoint == 'index' and not request.args.get('tipo') else '' }}">
+      <i data-lucide="home" style="width:18px;height:18px;"></i>
+      <span>Início</span>
+    </a>
+    <a href="{{ url_for('index') }}#secao-musicas" class="{{ 'active' if request.args.get('tipo') == 'audio' else '' }}">
+      <i data-lucide="music" style="width:18px;height:18px;"></i>
+      <span>Músicas</span>
+    </a>
+    <a href="{{ url_for('index') }}#secao-videos" class="{{ 'active' if request.args.get('tipo') == 'video' else '' }}">
+      <i data-lucide="video" style="width:18px;height:18px;"></i>
+      <span>Vídeos</span>
+    </a>
+    <a href="{{ url_for('index', tipo='favoritos') }}" class="{{ 'active' if request.args.get('tipo') == 'favoritos' else '' }}">
+      <i data-lucide="heart" style="width:18px;height:18px;"></i>
+      <span>Favoritos</span>
+    </a>
+  </nav>
 
   <script src="{{ url_for('static', filename='js/app.js') }}"></script>
   <script>lucide.createIcons();</script>
